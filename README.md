@@ -1,5 +1,7 @@
 # 🤿 PromptDiver
 
+![PromptDiver](web/README.png)
+
 [![Donate via PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://www.paypal.com/ncp/payment/N3ACHK948TNW4)
 
 A fast, **zero-dependency** viewer & organizer for your ChatGPT data export.
