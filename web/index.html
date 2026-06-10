@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PromptDiver</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Cal+Sans&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/vendor/highlight-github-dark.min.css">
+<link rel="stylesheet" href="/style.css">
+<script src="/vendor/marked.min.js"></script>
+<script src="/vendor/highlight.min.js"></script>
+</head>
+<body>
+
+<div id="welcome-screen" class="hidden">
+  <div id="welcome-corner">
+    <select id="setup-theme-sel" title="Theme">
+      <option value="">🌑 Dark</option>
+      <option value="midnight">🌘 Midnight</option>
+      <option value="light">☀️ Light</option>
+      <option value="paper">📄 Paper</option>
+      <option value="cyberpunk">⚡ Cyberpunk</option>
+      <option value="retrowave">🌆 Retrowave</option>
+      <option value="forest">🌲 Forest</option>
+      <option value="ocean">🌊 Ocean</option>
+      <option value="ume">🌸 Ume</option>
+      <option value="copper">🟤 Copper</option>
+      <option value="terminal">💻 Terminal</option>
+      <option value="organs">🩸 Organs</option>
+      <option value="lavender">💜 Lavender</option>
+      <option value="gpt">🤖 GPT</option>
+      <option value="claude">🧡 Claude</option>
+      <option value="cute">🎀 Cute</option>
+    </select>
+  </div>
+  <div id="welcome-card">
+    <div id="welcome-logo">🤿 PromptDiver</div>
+    <p class="welcome-tagline">Your local ChatGPT archive viewer</p>
+    <div id="file-drop">
+      <div class="drop-icon">📂</div>
+      <div class="drop-label">Drop your export folder here</div>
+      <div class="drop-or">or</div>
+      <label class="drop-pick">
+        Choose Folder
+        <input type="file" id="file-input" webkitdirectory multiple>
+      </label>
+    </div>
+    <div id="welcome-status"></div>
+    <div class="welcome-note">
+      Conversations load instantly · Images &amp; audio need the full path:<br>
+      <code>python promptdiver.py /path/to/export</code>
+    </div>
+  </div>
+</div>
+
+<div id="splash">
+  <div class="splash-title">🤿 PromptDiver</div>
+  <div class="spin-loader"></div>
+  <div class="splash-sub" id="splash-sub">Loading your archive…</div>
+</div>
+
+<div id="app-bar" class="hidden">
+  <button id="btn-hamburger" title="Toggle sidebar">☰</button>
+  <div id="brand">🤿 PromptDiver <span id="brand-note"></span></div>
+  <div id="searchbox">
+    <span class="search-glyph">🔍</span>
+    <input id="search-input" type="text" placeholder="search conversations…  (⌘K)" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="bar-end">
+    <div id="filter-panel">
+      <select id="pick-model"><option value="">all models</option></select>
+      <select id="pick-year"><option value="">all years</option></select>
+      <select id="pick-project"><option value="">all projects</option></select>
+      <div id="label-filter-wrap" class="lf-wrap">
+        <button id="label-filter-btn" class="lf-btn">all tags</button>
+        <div id="label-filter-drop" class="lf-drop hidden"></div>
+      </div>
+      <select id="pick-sort">
+        <option value="desc">newest first</option>
+        <option value="asc">oldest first</option>
+        <option value="title">title A–Z</option>
+        <option value="model">by model</option>
+        <option value="starred">starred first</option>
+      </select>
+    </div>
+    <button class="ctrl-btn" id="btn-filter" title="Filters">⊟ Filter</button>
+    <button class="ctrl-btn" id="btn-settings" title="Settings">⚙️</button>
+    <div id="result-pill">—</div>
+  </div>
+</div>
+
+<div id="prefs-panel" class="hidden">
+  <div class="prefs-row">
+    <label class="prefs-label">Theme</label>
+    <select id="theme-select">
+      <option value="">🌑 Dark</option>
+      <option value="midnight">🌘 Midnight</option>
+      <option value="light">☀️ Light</option>
+      <option value="paper">📄 Paper</option>
+      <option value="cyberpunk">⚡ Cyberpunk</option>
+      <option value="retrowave">🌆 Retrowave</option>
+      <option value="forest">🌲 Forest</option>
+      <option value="ocean">🌊 Ocean</option>
+      <option value="ume">🌸 Ume</option>
+      <option value="copper">🟤 Copper</option>
+      <option value="terminal">💻 Terminal</option>
+      <option value="organs">🩸 Organs</option>
+      <option value="lavender">💜 Lavender</option>
+      <option value="gpt">🤖 GPT</option>
+      <option value="claude">🧡 Claude</option>
+      <option value="cute">🎀 Cute</option>
+    </select>
+  </div>
+  <div class="prefs-row">
+    <label class="prefs-label">Data</label>
+    <button class="ctrl-btn" id="btn-export-data" title="Download tags, flags &amp; edits as a portable backup">⬇ Backup</button>
+    <label class="ctrl-btn restore-file-btn" title="Restore tags, flags &amp; edits from a backup file">
+      ⬆ Restore
+      <input type="file" id="import-data-file" accept=".json" style="display:none">
+    </label>
+  </div>
+</div>
+
+<div id="tab-strip" class="hidden">
+  <button class="tab-item active" data-tab="conv">💬 Conversations <span class="tab-count" id="tab-conv-count">0</span></button>
+  <button class="tab-item" data-tab="projects">📁 Projects <span class="tab-count" id="tab-proj-count">0</span></button>
+  <button class="tab-item" data-tab="images">🖼 Gallery <span class="tab-count" id="tab-img-count">0</span></button>
+  <button class="tab-item" data-tab="audio">🎙 Audio <span class="tab-count" id="tab-aud-count">0</span></button>
+  <button class="tab-item" data-tab="trash">🗑 Trash <span class="tab-count" id="tab-trash-count">0</span></button>
+</div>
+
+<div id="viewport" class="hidden">
+  <!-- CONVERSATIONS -->
+  <div id="conv-pane">
+    <div id="sidebar-veil"></div>
+    <div id="sidebar">
+      <div id="sidebar-head">
+        <span id="conv-tally">0 conversations</span>
+        <button class="ctrl-btn" id="btn-select-mode" title="Toggle multi-select">Select</button>
+      </div>
+      <div id="multisel-bar" class="hidden">
+        <span id="multisel-count"></span>
+        <button class="ctrl-btn" id="btn-multisel-tag">🏷 Tag</button>
+        <button class="ctrl-btn" id="btn-multisel-clear">✕ Clear</button>
+      </div>
+      <div id="conv-roll"></div>
+    </div>
+    <div id="pane">
+      <div id="pane-idle">
+        <div class="big">✦</div>
+        <div class="idle-hint">select a conversation</div>
+      </div>
+      <div id="pane-head" class="hidden">
+        <div id="pane-head-body">
+          <div id="pane-head-row">
+            <h2 id="conv-title"></h2>
+            <div id="pane-acts">
+              <button class="ctrl-btn" id="btn-star" title="Star">⭐</button>
+              <button class="ctrl-btn" id="btn-pin" title="Pin">📌</button>
+              <button class="ctrl-btn" id="btn-rename" title="Rename">✎ Rename</button>
+              <button class="ctrl-btn" id="btn-export-md" title="Download as Markdown">⬇ MD</button>
+              <button class="ctrl-btn" id="btn-export-pdf" title="Print / Save as PDF">🖨 PDF</button>
+              <button class="ctrl-btn" id="btn-add-labels" title="Add / remove tags">🏷 Tags</button>
+              <button class="ctrl-btn danger" id="btn-del-conv" title="Move conversation to trash">🗑</button>
+            </div>
+          </div>
+          <button id="meta-toggle" title="Toggle details">Details <span id="meta-arrow">▾</span></button>
+          <div id="pane-meta">
+            <span><b id="conv-date"></b></span>
+            <span><b id="conv-model"></b></span>
+            <span id="conv-proj" class="muted"></span>
+            <span id="conv-msgs" class="muted"></span>
+            <span id="conv-labels"></span>
+          </div>
+        </div>
+      </div>
+      <div id="thread" class="hidden"></div>
+    </div>
+  </div>
+
+  <!-- PROJECTS -->
+  <div id="projects-tab">
+    <div id="projects-wrap"></div>
+  </div>
+
+  <!-- IMAGE GALLERY -->
+  <div id="images-panel">
+    <div id="gallery-bar">
+      <div class="chip-row" id="gallery-chips">
+        <button class="type-chip active" data-type="all">All</button>
+        <button class="type-chip" data-type="uploaded">Uploaded</button>
+        <button class="type-chip" data-type="generated">Generated</button>
+      </div>
+      <input class="panel-search" id="gallery-query" type="text" placeholder="filter by filename…" autocomplete="off">
+      <span class="panel-count" id="gallery-count"></span>
+      <div class="page-ctrl" id="gallery-pager">
+        <button class="page-btn" id="ip-first">«</button>
+        <button class="page-btn" id="ip-prev">‹</button>
+        <span class="page-label" id="ip-info"></span>
+        <button class="page-btn" id="ip-next">›</button>
+        <button class="page-btn" id="ip-last">»</button>
+      </div>
+    </div>
+    <div id="gallery-grid"></div>
+  </div>
+
+  <!-- AUDIO GALLERY -->
+  <div id="audio-tab">
+    <div id="clips-bar">
+      <div class="chip-row" id="clips-chips">
+        <button class="type-chip active" data-role="all">All</button>
+        <button class="type-chip" data-role="user">You</button>
+        <button class="type-chip" data-role="assistant">ChatGPT</button>
+      </div>
+      <input class="panel-search" id="clips-query" type="text" placeholder="filter by transcript / filename…" autocomplete="off">
+      <span class="panel-count" id="clips-count"></span>
+      <div class="page-ctrl" id="clips-pager">
+        <button class="page-btn" id="cp-first">«</button>
+        <button class="page-btn" id="cp-prev">‹</button>
+        <span class="page-label" id="cp-info"></span>
+        <button class="page-btn" id="cp-next">›</button>
+        <button class="page-btn" id="cp-last">»</button>
+      </div>
+    </div>
+    <div id="clips-roll"></div>
+  </div>
+
+  <!-- TRASH -->
+  <div id="trash-tab">
+    <div id="trash-bar">
+      <div class="chip-row" id="trash-section-btns">
+        <button class="type-chip active" data-section="conversations">Conversations</button>
+        <button class="type-chip" data-section="messages">Messages</button>
+        <button class="type-chip" data-section="images">Images</button>
+        <button class="type-chip" data-section="audio">Audio</button>
+      </div>
+      <span class="panel-count" id="trash-tally">0 items</span>
+      <button class="ctrl-btn danger" id="btn-empty-trash" style="margin-left:auto">💥 Empty Trash</button>
+    </div>
+    <div id="trash-roll"></div>
+  </div>
+</div>
+
+<!-- ZOOM / LIGHTBOX -->
+<div id="zoom">
+  <button id="zoom-x">✕</button>
+  <img id="zoom-photo" src="" alt="">
+  <div id="zoom-caption"></div>
+  <div id="zoom-nav">
+    <button class="zoom-btn" id="zoom-prev">← prev</button>
+    <a id="zoom-link" href="#" target="_blank">⬡ open file</a>
+    <button class="zoom-btn" id="zoom-next">next →</button>
+  </div>
+</div>
+
+<div id="label-popup" class="hidden">
+  <div id="label-pop-head"></div>
+  <div id="label-pop-list"></div>
+  <div id="label-pop-create">
+    <input id="new-label-name" type="text" placeholder="New tag…" maxlength="32" autocomplete="off" spellcheck="false">
+    <div id="label-palette">
+      <button class="pal-swatch" style="--pd:#e05d6a" data-c="#e05d6a" title="Red"></button>
+      <button class="pal-swatch" style="--pd:#e0913a" data-c="#e0913a" title="Orange"></button>
+      <button class="pal-swatch" style="--pd:#c8b520" data-c="#c8b520" title="Yellow"></button>
+      <button class="pal-swatch" style="--pd:#4daa6a" data-c="#4daa6a" title="Green"></button>
+      <button class="pal-swatch" style="--pd:#3aadad" data-c="#3aadad" title="Teal"></button>
+      <button class="pal-swatch" style="--pd:#4a8fd4" data-c="#4a8fd4" title="Blue"></button>
+      <button class="pal-swatch" style="--pd:#9b6fd4" data-c="#9b6fd4" title="Purple"></button>
+      <button class="pal-swatch" style="--pd:#d46fa8" data-c="#d46fa8" title="Pink"></button>
+    </div>
+    <input id="new-label-color" type="color" value="#4a8fd4" title="Custom color">
+    <button id="add-label-btn" title="Create tag">＋</button>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
